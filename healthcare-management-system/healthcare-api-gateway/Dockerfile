@@ -1,15 +1,15 @@
-# Dockerfile
-# Use OpenJDK 17 image
-FROM eclipse-temurin:17-jdk-alpine
+# syntax=docker/dockerfile:1
+# Build the jar inside Docker, so no local Maven build is needed.
+FROM maven:3.9-eclipse-temurin-17-alpine AS build
+WORKDIR /build
+COPY pom.xml .
+COPY src ./src
+# The shared Maven cache is locked, so services compile one at a time to keep RAM use low.
+RUN --mount=type=cache,id=healthcare-m2,target=/root/.m2,sharing=locked \
+    MAVEN_OPTS="-Xmx512m" mvn -B -q -Dmaven.test.skip=true package
 
-# Set the working directory
+FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-
-# Copy the jar file into the container
-COPY target/*.jar app.jar
-
-# Expose port (change according to your service)
+COPY --from=build /build/target/*.jar app.jar
 EXPOSE 8080
-
-# Run the jar
 ENTRYPOINT ["java", "-jar", "app.jar"]
