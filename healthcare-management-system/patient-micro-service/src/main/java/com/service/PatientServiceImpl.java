@@ -3,7 +3,10 @@ package com.service;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+
 import org.slf4j.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -113,6 +116,11 @@ public class PatientServiceImpl implements PatientService {
 	public Page<PatientDTO> findAllPatients(Pageable pageable) {
 		logger.debug("Retrieving all Patient details");
 		return patientRepository.findAll(pageable).map(PatientServiceImpl::convertEntityToBean);
+	}
+	
+	public List<PatientDTO> getAllPatients()
+	{
+		return patientRepository.findAll().stream().map(patient->convertEntityToBean(patient)).collect(Collectors.toList());
 	}
 	
 	private static Patient convertBeanToEntity(PatientDTO patientDto)
