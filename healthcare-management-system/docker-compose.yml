@@ -1,5 +1,6 @@
 # Start everything:  docker compose up -d --build --wait
 # Stop everything:   docker compose down
+# Open the app:      http://localhost:3000
 #
 # Memory limits below add up to about 3 GB (about 1.6 GB is used when idle). Nothing restarts automatically with
 # Docker Desktop, and ports are reachable only from this machine.
@@ -163,3 +164,25 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD-SHELL", "nc -z 127.0.0.1 8080"]
+
+  healthcare-frontend:
+    <<: *service
+    build:
+      context: ../healthcare-frontend
+      args:
+        # Fee in INR for every booking; doctors have no fee in the backend.
+        VITE_CONSULTATION_FEE: ${VITE_CONSULTATION_FEE:-500}
+    cpus: 0.5
+    mem_limit: 64m
+    memswap_limit: 64m
+    ports:
+      - "127.0.0.1:3000:80"
+    environment:
+      # One nginx worker per allowed CPU instead of one per laptop core.
+      NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE: "1"
+    depends_on:
+      healthcare-api-gateway:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
