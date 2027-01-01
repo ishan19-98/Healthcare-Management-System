@@ -21,7 +21,7 @@ export function PersonFields({ namePlaceholder }) {
       <div className="field-row">
         <Field label="Age" name="age" type="number" min="1" max="120" required />
         <Field label="Phone number" name="phone" type="tel" inputMode="numeric" required
-          pattern="[1-9][0-9]{6,14}" title="7 to 15 digits, without spaces or a leading zero"
+          pattern="[1-9][0-9]{9}" title="10 digits, without spaces or a leading zero"
           placeholder="9876543210" />
       </div>
     </>
