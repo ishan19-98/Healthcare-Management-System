@@ -67,12 +67,11 @@ public class PatientServiceImpl implements PatientService {
 	 */
 	@Override
 	public String updatePatientDetails(PatientDTO patientDto) throws ResourceNotFoundException {
-		Patient patient=convertBeanToEntity(patientDto);
 		logger.debug("Searching patient details with patient id"+patientDto.getPid());
-		Optional<Patient> result = patientRepository.findById(patient.getPid());
+		Optional<Patient> result = patientRepository.findById(patientDto.getPid());
 		if(result.isEmpty())
 		{
-			logger.error("Patient details with given id "+patient.getPid()+" not found");
+			logger.error("Patient details with given id "+patientDto.getPid()+" not found");
 			throw new ResourceNotFoundException("Patient " + result.get().getPname() + " with given id doesn't exists!");
 		}
 		else
@@ -80,29 +79,29 @@ public class PatientServiceImpl implements PatientService {
 			logger.debug("Patient details with patient id "+patientDto.getPid()+" retrieved successfully");
 			Patient patientnew = new Patient();
 			
-			logger.debug("Setting patient id to "+patient.getPid());
-			patientnew.setPid(patient.getPid());
+			logger.debug("Setting patient id to "+patientDto.getPid());
+			patientnew.setPid(patientDto.getPid());
 			
-			if (patient.getPname() != null) {
-				logger.debug("Setting patient id to " + patient.getPid());
-				patientnew.setPname(patient.getPname());
+			if (patientDto.getPname() != null) {
+				logger.debug("Setting patient id to " + patientDto.getPid());
+				patientnew.setPname(patientDto.getPname());
 			} else {
-				logger.debug("Setting patient id to " + patient.getPid());
+				logger.debug("Setting patient id to " + patientDto.getPid());
 				patientnew.setPname(result.get().getPname());
 			}
 			
-			if(patient.getAge()!=0) {
-			 logger.debug("Setting patient age to " + patient.getAge());
-			 patientnew.setAge(patient.getAge());}
+			if(patientDto.getAge()!=null && patientDto.getAge()!=0) {
+			 logger.debug("Setting patient age to " + patientDto.getAge());
+			 patientnew.setAge(patientDto.getAge());}
 			else {
-			 logger.debug("Setting patient age to " + patient.getAge());
+			 logger.debug("Setting patient age to " + patientDto.getAge());
 			 patientnew.setAge(result.get().getAge());
 			}
-			if(patient.getPhoneno()!=0) {
-			 logger.debug("Setting patient phoneno to " + patient.getPhoneno());
-			 patientnew.setPhoneno(patient.getPhoneno());}
+			if(patientDto.getPhoneno()!=null && patientDto.getPhoneno()!=0) {
+			 logger.debug("Setting patient phoneno to " + patientDto.getPhoneno());
+			 patientnew.setPhoneno(patientDto.getPhoneno());}
 			else {
-		     logger.debug("Setting patient phoneno to " + patient.getPhoneno());
+		     logger.debug("Setting patient phoneno to " + patientDto.getPhoneno());
 			 patientnew.setPhoneno(result.get().getPhoneno());}
 			
 			logger.debug("Saving updated patient details "+patientnew);

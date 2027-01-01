@@ -155,15 +155,23 @@ class PatientServiceImplTest {
 		}
 
 		@Test
-		@Disabled("Known bug: NullPointerException when age is missing")
 		void keepsAgeWhenMissing() throws Exception {
 			assertUpdate(dto(1, "Asha Rao", null, 9123456780L), "Asha Rao", 34, 9123456780L);
 		}
 
 		@Test
-		@Disabled("Known bug: NullPointerException when phoneno is missing")
 		void keepsPhoneNumberWhenMissing() throws Exception {
 			assertUpdate(dto(1, "Asha Rao", 35, null), "Asha Rao", 35, 9876543210L);
+		}
+
+		@Test
+		void changesOnlyNameWhenAgeAndPhoneNumberAreMissing() throws Exception {
+			assertUpdate(dto(1, "Asha Rao", null, null), "Asha Rao", 34, 9876543210L);
+		}
+
+		@Test
+		void keepsEverythingWhenOnlyIdIsSent() throws Exception {
+			assertUpdate(dto(1, null, null, null), "Asha Verma", 34, 9876543210L);
 		}
 
 		@Test
