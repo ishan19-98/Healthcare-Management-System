@@ -1,5 +1,7 @@
 package com.bean;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -23,9 +25,12 @@ public class PatientDTO {
 	
 	@NotNull(message = "Age is a mandatory field.")
 	@Positive(message = "Age should be greater than 0", groups = { Default.class, OnUpdate.class })
+	@Max(value = 120, message = "Age should not be more than 120", groups = { Default.class, OnUpdate.class })
 	private Integer age;
 	
 	@NotNull(message = "Phone number is a mandatory field.")
+	@Min(value = 1000000000L, message = "Phone number should have 10 digits", groups = { Default.class, OnUpdate.class })
+	@Max(value = 9999999999L, message = "Phone number should have 10 digits", groups = { Default.class, OnUpdate.class })
 	private Long phoneno;
 	
 	public Integer getPid() {

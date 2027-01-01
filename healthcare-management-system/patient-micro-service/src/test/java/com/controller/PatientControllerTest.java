@@ -82,13 +82,17 @@ class PatientControllerTest {
 
 		@ParameterizedTest(name = "{0}")
 		@CsvSource(delimiter = '|', textBlock = """
-				missing id    | {"pname": "Asha", "age": 34, "phoneno": 1}            | pid
-				zero id       | {"pid": 0, "pname": "Asha", "age": 34, "phoneno": 1}  | Id should be positive
-				missing name  | {"pid": 1, "age": 34, "phoneno": 1}                   | Name is a mandatory field.
-				blank name    | {"pid": 1, "pname": "  ", "age": 34, "phoneno": 1}    | Name is a mandatory field.
-				negative age  | {"pid": 1, "pname": "Asha", "age": -1, "phoneno": 1}  | Age should be greater than 0
-				missing age   | {"pid": 1, "pname": "Asha", "phoneno": 1}             | Age is a mandatory field.
+				missing id    | {"pname": "Asha", "age": 34, "phoneno": 9876543210}            | pid
+				zero id       | {"pid": 0, "pname": "Asha", "age": 34, "phoneno": 9876543210}  | Id should be positive
+				missing name  | {"pid": 1, "age": 34, "phoneno": 9876543210}                   | Name is a mandatory field.
+				blank name    | {"pid": 1, "pname": "  ", "age": 34, "phoneno": 9876543210}    | Name is a mandatory field.
+				negative age  | {"pid": 1, "pname": "Asha", "age": -1, "phoneno": 9876543210}  | Age should be greater than 0
+				missing age   | {"pid": 1, "pname": "Asha", "phoneno": 9876543210}             | Age is a mandatory field.
 				missing phone | {"pid": 1, "pname": "Asha", "age": 34}                | Phone number is a mandatory field.
+				age over 120  | {"pid": 1, "pname": "Asha", "age": 121, "phoneno": 9876543210} | Age should not be more than 120
+				negative phone | {"pid": 1, "pname": "Asha", "age": 34, "phoneno": -5}          | Phone number should have 10 digits
+				9 digit phone | {"pid": 1, "pname": "Asha", "age": 34, "phoneno": 999999999}   | Phone number should have 10 digits
+				11 digit phone | {"pid": 1, "pname": "Asha", "age": 34, "phoneno": 10000000000} | Phone number should have 10 digits
 				""")
 		void rejectsInvalidPatient(String scenario, String body, String expectedMessage) throws Exception {
 			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -96,6 +100,16 @@ class PatientControllerTest {
 					.andExpect(jsonPath("$.message", containsString(expectedMessage)));
 
 			verifyNoInteractions(patientService);
+		}
+
+		@ParameterizedTest(name = "age {0}, phone {1}")
+		@CsvSource({ "1, 1000000000", "120, 9999999999" })
+		void acceptsSmallestAndLargestAllowedValues(int age, long phoneno) throws Exception {
+			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON)
+					.content("{\"pid\": 1, \"pname\": \"Asha\", \"age\": %d, \"phoneno\": %d}".formatted(age, phoneno)))
+					.andExpect(status().isOk());
+
+			verify(patientService).storePatient(any());
 		}
 
 		@Test
@@ -196,6 +210,9 @@ class PatientControllerTest {
 				blank name    | {"pid": 1, "pname": "  "}     | Name should not be blank.
 				zero age      | {"pid": 1, "age": 0}          | Age should be greater than 0
 				negative age  | {"pid": 1, "age": -7}         | Age should be greater than 0
+				age over 120  | {"pid": 1, "age": 121}        | Age should not be more than 120
+				short phone   | {"pid": 1, "phoneno": 12345}  | Phone number should have 10 digits
+				long phone    | {"pid": 1, "phoneno": 10000000000} | Phone number should have 10 digits
 				""")
 		void rejectsInvalidUpdate(String scenario, String body, String expectedMessage) throws Exception {
 			mockMvc.perform(put("/patients").contentType(MediaType.APPLICATION_JSON).content(body))
