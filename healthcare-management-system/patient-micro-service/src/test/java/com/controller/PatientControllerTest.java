@@ -1,0 +1,281 @@
+package com.controller;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import com.bean.PatientDTO;
+import com.exception.ConflictException;
+import com.exception.GlobalException;
+import com.exception.ResourceNotFoundException;
+import com.service.PatientService;
+
+/**
+ * Tests the web layer only: routing, validation, JSON and error responses.
+ * PatientService is mocked, so no Spring context or database is started.
+ */
+@ExtendWith(MockitoExtension.class)
+class PatientControllerTest {
+
+	private static final String VALID_PATIENT = """
+			{"pid": 1, "pname": "Asha Verma", "age": 34, "phoneno": 9876543210}
+			""";
+
+	@Mock
+	private PatientService patientService;
+
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void setUp() {
+		mockMvc = MockMvcBuilders.standaloneSetup(new PatientController(patientService))
+				.setControllerAdvice(new GlobalExceptionHandler())
+				.build();
+	}
+
+	@Nested
+	@DisplayName("POST /patients")
+	class StorePatient {
+
+		@Test
+		void storesPatientAndReturnsServiceMessage() throws Exception {
+			when(patientService.storePatient(any())).thenReturn("Patient Asha Verma details stored successfully");
+
+			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(VALID_PATIENT))
+					.andExpect(status().isOk())
+					.andExpect(content().string("Patient Asha Verma details stored successfully"));
+
+			ArgumentCaptor<PatientDTO> sent = ArgumentCaptor.forClass(PatientDTO.class);
+			verify(patientService).storePatient(sent.capture());
+			assertPatient(sent.getValue(), 1, "Asha Verma", 34, 9876543210L);
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@CsvSource(delimiter = '|', textBlock = """
+				missing id    | {"pname": "Asha", "age": 34, "phoneno": 1}            | pid
+				zero id       | {"pid": 0, "pname": "Asha", "age": 34, "phoneno": 1}  | Id should be positive
+				missing name  | {"pid": 1, "age": 34, "phoneno": 1}                   | Name is a mandatory field.
+				blank name    | {"pid": 1, "pname": "  ", "age": 34, "phoneno": 1}    | Name is a mandatory field.
+				negative age  | {"pid": 1, "pname": "Asha", "age": -1, "phoneno": 1}  | Age should be greater than 0
+				""")
+		void rejectsInvalidPatient(String scenario, String body, String expectedMessage) throws Exception {
+			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(body))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message", containsString(expectedMessage)));
+
+			verifyNoInteractions(patientService);
+		}
+
+		@Test
+		void returnsConflictWhenIdAlreadyExists() throws Exception {
+			when(patientService.storePatient(any())).thenThrow(new ConflictException("Patient already exists"));
+
+			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(VALID_PATIENT))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.message").value("Patient already exists"));
+		}
+
+		@Test
+		void returnsServerErrorWhenServiceFails() throws Exception {
+			when(patientService.storePatient(any())).thenThrow(new GlobalException("Could not store patient"));
+
+			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(VALID_PATIENT))
+					.andExpect(status().isInternalServerError())
+					.andExpect(jsonPath("$.message").value("Could not store patient"));
+		}
+
+		@Test
+		void rejectsBodyThatIsNotJson() throws Exception {
+			mockMvc.perform(post("/patients").contentType(MediaType.TEXT_PLAIN).content("Asha"))
+					.andExpect(status().isUnsupportedMediaType());
+
+			verifyNoInteractions(patientService);
+		}
+	}
+
+	@Nested
+	@DisplayName("GET /patients/{id}")
+	class FindPatient {
+
+		@Test
+		void returnsPatient() throws Exception {
+			when(patientService.findPatientById(1)).thenReturn(patient(1, "Asha Verma", 34, 9876543210L));
+
+			mockMvc.perform(get("/patients/1"))
+					.andExpect(status().isOk())
+					.andExpect(content().contentType(MediaType.APPLICATION_JSON))
+					.andExpect(content().json(VALID_PATIENT, true));
+		}
+
+		@Test
+		void returnsBadRequestWhenPatientDoesNotExist() throws Exception {
+			when(patientService.findPatientById(99)).thenThrow(new NoSuchElementException("No value present"));
+
+			mockMvc.perform(get("/patients/99"))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("No value present"));
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "0", "-1", "abc" })
+		void rejectsInvalidId(String id) throws Exception {
+			mockMvc.perform(get("/patients/{id}", id)).andExpect(status().isBadRequest());
+
+			verifyNoInteractions(patientService);
+		}
+	}
+
+	@Nested
+	@DisplayName("PUT /patients")
+	class UpdatePatientDetails {
+
+		@Test
+		void passesOnlyProvidedFieldsToService() throws Exception {
+			when(patientService.updatePatientDetails(any())).thenReturn("Patient Asha Rao details updated successfully");
+
+			mockMvc.perform(put("/patients").contentType(MediaType.APPLICATION_JSON)
+					.content("{\"pid\": 1, \"pname\": \"Asha Rao\"}"))
+					.andExpect(status().isOk())
+					.andExpect(content().string("Patient Asha Rao details updated successfully"));
+
+			ArgumentCaptor<PatientDTO> sent = ArgumentCaptor.forClass(PatientDTO.class);
+			verify(patientService).updatePatientDetails(sent.capture());
+			assertPatient(sent.getValue(), 1, "Asha Rao", null, null);
+		}
+
+		@Test
+		void returnsBadRequestWhenPatientDoesNotExist() throws Exception {
+			when(patientService.updatePatientDetails(any()))
+					.thenThrow(new ResourceNotFoundException("Patient doesn't exist"));
+
+			mockMvc.perform(put("/patients").contentType(MediaType.APPLICATION_JSON).content(VALID_PATIENT))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("Patient doesn't exist"));
+		}
+	}
+
+	@Nested
+	@DisplayName("GET /patients")
+	class FindAllPatients {
+
+		@Test
+		void usesDefaultPagingAndReturnsPage() throws Exception {
+			Pageable defaults = PageRequest.of(0, 5, Sort.by("pid").ascending());
+			when(patientService.findAllPatients(defaults))
+					.thenReturn(new PageImpl<>(List.of(patient(1, "Asha Verma", 34, 9876543210L)), defaults, 1));
+
+			mockMvc.perform(get("/patients"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content.length()").value(1))
+					.andExpect(jsonPath("$.content[0].pname").value("Asha Verma"))
+					.andExpect(jsonPath("$.totalElements").value(1));
+		}
+
+		@ParameterizedTest(name = "direction={0} sorts {1}")
+		@CsvSource({ "desc, DESC", "DESC, DESC", "asc, ASC", "unknown, ASC" })
+		void appliesRequestedPagingAndSorting(String direction, Sort.Direction expected) throws Exception {
+			Pageable requested = PageRequest.of(2, 10, Sort.by(expected, "pname"));
+			when(patientService.findAllPatients(requested)).thenReturn(new PageImpl<>(List.of(), requested, 0));
+
+			mockMvc.perform(get("/patients").param("page", "2").param("size", "10")
+					.param("sortBy", "pname").param("direction", direction))
+					.andExpect(status().isOk());
+
+			verify(patientService).findAllPatients(requested);
+		}
+	}
+
+	@Nested
+	@DisplayName("GET /patients/phone/{phoneno}")
+	class FindPatientByPhoneNo {
+
+		@Test
+		void returnsPatient() throws Exception {
+			when(patientService.findPatientByPhoneNumber(9876543210L))
+					.thenReturn(patient(1, "Asha Verma", 34, 9876543210L));
+
+			mockMvc.perform(get("/patients/phone/9876543210"))
+					.andExpect(status().isOk())
+					.andExpect(content().json(VALID_PATIENT, true));
+		}
+
+		@Test
+		void returnsBadRequestWhenNoPatientHasNumber() throws Exception {
+			when(patientService.findPatientByPhoneNumber(1L)).thenThrow(new NoSuchElementException("No value present"));
+
+			mockMvc.perform(get("/patients/phone/1")).andExpect(status().isBadRequest());
+		}
+	}
+
+	@Nested
+	@DisplayName("GET /patients/predict-attendance")
+	class PredictPatientAvailability {
+
+		@Test
+		void passesParametersInOrderAndReturnsPrediction() throws Exception {
+			when(patientService.predictPatientAvailability(5, 10, 2))
+					.thenReturn("Patient is likely to attend the appointment");
+
+			mockMvc.perform(get("/patients/predict-attendance").param("distanceFromClinicKm", "5")
+					.param("previousNumberOfAppointments", "10").param("pastNoShowCount", "2"))
+					.andExpect(status().isOk())
+					.andExpect(content().string("Patient is likely to attend the appointment"));
+		}
+
+		@Test
+		void rejectsMissingDistance() throws Exception {
+			mockMvc.perform(get("/patients/predict-attendance")
+					.param("previousNumberOfAppointments", "10").param("pastNoShowCount", "2"))
+					.andExpect(status().isBadRequest());
+
+			verifyNoInteractions(patientService);
+		}
+	}
+
+	private static PatientDTO patient(Integer pid, String pname, Integer age, Long phoneno) {
+		PatientDTO patient = new PatientDTO();
+		patient.setPid(pid);
+		patient.setPname(pname);
+		patient.setAge(age);
+		patient.setPhoneno(phoneno);
+		return patient;
+	}
+
+	private static void assertPatient(PatientDTO actual, Integer pid, String pname, Integer age, Long phoneno) {
+		assertEquals(pid, actual.getPid());
+		assertEquals(pname, actual.getPname());
+		assertEquals(age, actual.getAge());
+		assertEquals(phoneno, actual.getPhoneno());
+	}
+}
