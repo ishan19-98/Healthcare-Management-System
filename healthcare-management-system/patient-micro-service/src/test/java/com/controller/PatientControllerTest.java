@@ -88,6 +88,8 @@ class PatientControllerTest {
 				missing name  | {"pid": 1, "age": 34, "phoneno": 1}                   | Name is a mandatory field.
 				blank name    | {"pid": 1, "pname": "  ", "age": 34, "phoneno": 1}    | Name is a mandatory field.
 				negative age  | {"pid": 1, "pname": "Asha", "age": -1, "phoneno": 1}  | Age should be greater than 0
+				missing age   | {"pid": 1, "pname": "Asha", "phoneno": 1}             | Age is a mandatory field.
+				missing phone | {"pid": 1, "pname": "Asha", "age": 34}                | Phone number is a mandatory field.
 				""")
 		void rejectsInvalidPatient(String scenario, String body, String expectedMessage) throws Exception {
 			mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(body))

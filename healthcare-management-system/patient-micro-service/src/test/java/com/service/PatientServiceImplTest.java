@@ -89,15 +89,6 @@ class PatientServiceImplTest {
 			assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
 					() -> patientService.storePatient(dto(1, "Asha Verma", 34, 9876543210L))));
 		}
-
-		@Test
-		@Disabled("Known bug: NullPointerException when phoneno is missing")
-		void storesPatientWithoutPhoneNumber() throws Exception {
-			when(patientRepository.findById(1)).thenReturn(Optional.empty());
-
-			assertEquals("Patient Asha Verma details stored successfully",
-					patientService.storePatient(dto(1, "Asha Verma", 34, null)));
-		}
 	}
 
 	@Nested

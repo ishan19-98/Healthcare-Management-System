@@ -21,9 +21,11 @@ public class PatientDTO {
 	@Pattern(regexp = ".*\\S.*", flags = Pattern.Flag.DOTALL, message = "Name should not be blank.", groups = OnUpdate.class)
 	private String pname;
 	
+	@NotNull(message = "Age is a mandatory field.")
 	@Positive(message = "Age should be greater than 0", groups = { Default.class, OnUpdate.class })
 	private Integer age;
 	
+	@NotNull(message = "Phone number is a mandatory field.")
 	private Long phoneno;
 	
 	public Integer getPid() {
