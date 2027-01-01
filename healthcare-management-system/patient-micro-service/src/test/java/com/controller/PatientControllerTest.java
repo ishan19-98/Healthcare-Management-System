@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -141,12 +140,12 @@ class PatientControllerTest {
 		}
 
 		@Test
-		void returnsBadRequestWhenPatientDoesNotExist() throws Exception {
-			when(patientService.findPatientById(99)).thenThrow(new NoSuchElementException("No value present"));
+		void returnsNotFoundWhenPatientDoesNotExist() throws Exception {
+			when(patientService.findPatientById(99)).thenThrow(new ResourceNotFoundException("Patient doesn't exist"));
 
 			mockMvc.perform(get("/patients/99"))
-					.andExpect(status().isBadRequest())
-					.andExpect(jsonPath("$.message").value("No value present"));
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.message").value("Patient doesn't exist"));
 		}
 
 		@ParameterizedTest
@@ -207,12 +206,12 @@ class PatientControllerTest {
 		}
 
 		@Test
-		void returnsBadRequestWhenPatientDoesNotExist() throws Exception {
+		void returnsNotFoundWhenPatientDoesNotExist() throws Exception {
 			when(patientService.updatePatientDetails(any()))
 					.thenThrow(new ResourceNotFoundException("Patient doesn't exist"));
 
 			mockMvc.perform(put("/patients").contentType(MediaType.APPLICATION_JSON).content(VALID_PATIENT))
-					.andExpect(status().isBadRequest())
+					.andExpect(status().isNotFound())
 					.andExpect(jsonPath("$.message").value("Patient doesn't exist"));
 		}
 	}

@@ -1,7 +1,5 @@
 package com.controller;
 
-import java.util.NoSuchElementException;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -25,10 +23,10 @@ public class GlobalExceptionHandler {
 	}
 	
 	@ExceptionHandler(ResourceNotFoundException.class)
-	public ResponseEntity<ErrorResponse> handleAppointmentNotFoundException(ResourceNotFoundException exp)
+	public ResponseEntity<ErrorResponse> handleResourceNotFoundException(ResourceNotFoundException exp)
 	{
 		ErrorResponse errorResponse = new ErrorResponse(exp.getMessage());
-		return new ResponseEntity<ErrorResponse>(errorResponse, HttpStatus.BAD_REQUEST);
+		return new ResponseEntity<ErrorResponse>(errorResponse, HttpStatus.NOT_FOUND);
 	}
 	
 	@ExceptionHandler(ConflictException.class)
@@ -52,13 +50,6 @@ public class GlobalExceptionHandler {
 		return new ResponseEntity<ErrorResponse>(errorResponse, HttpStatus.BAD_REQUEST);	
 	}
 	
-	@ExceptionHandler(NoSuchElementException.class)
-	public ResponseEntity<ErrorResponse> handleNoSuchElementExceptionException(NoSuchElementException exp)
-	{
-		ErrorResponse errorResponse = new ErrorResponse(exp.getMessage());
-		return new ResponseEntity<ErrorResponse>(errorResponse, HttpStatus.BAD_REQUEST);	
-	}
-
 
 
 }

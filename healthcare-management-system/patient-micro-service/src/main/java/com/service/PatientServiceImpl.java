@@ -52,8 +52,10 @@ public class PatientServiceImpl implements PatientService {
 	}
 
 	@Override
-	public PatientDTO findPatientById(Integer id) {
-		return convertEntityToBean(patientRepository.findById(id).get());
+	public PatientDTO findPatientById(Integer id) throws ResourceNotFoundException {
+		Patient patient = patientRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Patient with id " + id + " doesn't exist!"));
+		return convertEntityToBean(patient);
 	}
 	
 	@Override
@@ -72,7 +74,7 @@ public class PatientServiceImpl implements PatientService {
 		if(result.isEmpty())
 		{
 			logger.error("Patient details with given id "+patientDto.getPid()+" not found");
-			throw new ResourceNotFoundException("Patient " + result.get().getPname() + " with given id doesn't exists!");
+			throw new ResourceNotFoundException("Patient with id " + patientDto.getPid() + " doesn't exist!");
 		}
 		else
 		{

@@ -16,7 +16,6 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Disabled;
@@ -96,7 +95,7 @@ class PatientServiceImplTest {
 	class FindPatientById {
 
 		@Test
-		void returnsPatient() {
+		void returnsPatient() throws Exception {
 			when(patientRepository.findById(1)).thenReturn(Optional.of(entity(1, "Asha Verma", 34, 9876543210L)));
 
 			assertDto(patientService.findPatientById(1), 1, "Asha Verma", 34, 9876543210L);
@@ -106,7 +105,10 @@ class PatientServiceImplTest {
 		void throwsWhenPatientDoesNotExist() {
 			when(patientRepository.findById(99)).thenReturn(Optional.empty());
 
-			assertThrows(NoSuchElementException.class, () -> patientService.findPatientById(99));
+			ResourceNotFoundException error = assertThrows(ResourceNotFoundException.class,
+					() -> patientService.findPatientById(99));
+
+			assertEquals("Patient with id 99 doesn't exist!", error.getMessage());
 		}
 	}
 
@@ -170,12 +172,14 @@ class PatientServiceImplTest {
 		}
 
 		@Test
-		@Disabled("Known bug: throws NoSuchElementException, because the error message reads the missing patient")
 		void throwsResourceNotFoundWhenPatientDoesNotExist() {
 			when(patientRepository.findById(99)).thenReturn(Optional.empty());
 
-			assertThrows(ResourceNotFoundException.class,
+			ResourceNotFoundException error = assertThrows(ResourceNotFoundException.class,
 					() -> patientService.updatePatientDetails(dto(99, "Nobody", 40, 9123456780L)));
+
+			assertEquals("Patient with id 99 doesn't exist!", error.getMessage());
+			verify(patientRepository, never()).saveAndFlush(any());
 		}
 
 		private void assertUpdate(PatientDTO change, String name, int age, long phone) throws Exception {

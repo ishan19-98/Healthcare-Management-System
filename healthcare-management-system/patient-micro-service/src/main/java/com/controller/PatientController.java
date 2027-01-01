@@ -48,7 +48,7 @@ public class PatientController {
 	}
 	
 	@GetMapping(value = "/{id}",produces = MediaType.APPLICATION_JSON)
-	public PatientDTO findPatient(@PathVariable("id") @Positive Integer id)
+	public PatientDTO findPatient(@PathVariable("id") @Positive Integer id) throws ResourceNotFoundException
 	{
 		return patientService.findPatientById(id);
 		

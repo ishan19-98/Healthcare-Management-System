@@ -15,7 +15,7 @@ public interface PatientService {
 
 	public String storePatient(PatientDTO patientDto) throws GlobalException, ConflictException;
 	
-	public PatientDTO findPatientById(Integer id);
+	public PatientDTO findPatientById(Integer id) throws ResourceNotFoundException;
 	
 	public List<PatientDTO> findPatientsByPhoneNumber(Long phoneno);
 	
