@@ -2,19 +2,26 @@ package com.bean;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 
 public class PatientDTO {
 
-	@NotNull
-	@Positive(message = "Id should be positive")
+	/** Rules for updates, where every field except the id may be left out. */
+	public interface OnUpdate {
+	}
+
+	@NotNull(groups = { Default.class, OnUpdate.class })
+	@Positive(message = "Id should be positive", groups = { Default.class, OnUpdate.class })
 	private Integer pid;
 	
 	@NotBlank(message = "Name is a mandatory field.")
+	@Pattern(regexp = ".*\\S.*", flags = Pattern.Flag.DOTALL, message = "Name should not be blank.", groups = OnUpdate.class)
 	private String pname;
 	
-	@Positive(message = "Age should be greater than 0")
+	@Positive(message = "Age should be greater than 0", groups = { Default.class, OnUpdate.class })
 	private Integer age;
 	
 	private Long phoneno;

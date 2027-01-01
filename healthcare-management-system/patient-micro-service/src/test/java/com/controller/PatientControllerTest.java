@@ -174,6 +174,36 @@ class PatientControllerTest {
 			assertPatient(sent.getValue(), 1, "Asha Rao", null, null);
 		}
 
+		@ParameterizedTest(name = "{0}")
+		@CsvSource(delimiter = '|', textBlock = """
+				only id       | {"pid": 1}
+				only age      | {"pid": 1, "age": 35}
+				only phone    | {"pid": 1, "phoneno": 9123456780}
+				""")
+		void acceptsUpdateWithoutName(String scenario, String body) throws Exception {
+			mockMvc.perform(put("/patients").contentType(MediaType.APPLICATION_JSON).content(body))
+					.andExpect(status().isOk());
+
+			verify(patientService).updatePatientDetails(any());
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@CsvSource(delimiter = '|', textBlock = """
+				missing id    | {"pname": "Asha"}             | pid
+				zero id       | {"pid": 0, "pname": "Asha"}   | Id should be positive
+				empty name    | {"pid": 1, "pname": ""}       | Name should not be blank.
+				blank name    | {"pid": 1, "pname": "  "}     | Name should not be blank.
+				zero age      | {"pid": 1, "age": 0}          | Age should be greater than 0
+				negative age  | {"pid": 1, "age": -7}         | Age should be greater than 0
+				""")
+		void rejectsInvalidUpdate(String scenario, String body, String expectedMessage) throws Exception {
+			mockMvc.perform(put("/patients").contentType(MediaType.APPLICATION_JSON).content(body))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message", containsString(expectedMessage)));
+
+			verifyNoInteractions(patientService);
+		}
+
 		@Test
 		void returnsBadRequestWhenPatientDoesNotExist() throws Exception {
 			when(patientService.updatePatientDetails(any()))

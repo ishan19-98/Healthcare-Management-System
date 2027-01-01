@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,7 +55,7 @@ public class PatientController {
 	}
 	
 	@PutMapping(value = "",consumes = MediaType.APPLICATION_JSON)
-	public String updatePatientDetails(@RequestBody PatientDTO patient) throws ResourceNotFoundException
+	public String updatePatientDetails(@Validated(PatientDTO.OnUpdate.class) @RequestBody PatientDTO patient) throws ResourceNotFoundException
 	{
 		return patientService.updatePatientDetails(patient);
 		
