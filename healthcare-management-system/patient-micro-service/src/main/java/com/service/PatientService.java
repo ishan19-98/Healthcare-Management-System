@@ -17,7 +17,7 @@ public interface PatientService {
 	
 	public PatientDTO findPatientById(Integer id);
 	
-	public PatientDTO findPatientByPhoneNumber(Long phoneno);
+	public List<PatientDTO> findPatientsByPhoneNumber(Long phoneno);
 	
 	public String updatePatientDetails(PatientDTO patientDto) throws ResourceNotFoundException;
 	

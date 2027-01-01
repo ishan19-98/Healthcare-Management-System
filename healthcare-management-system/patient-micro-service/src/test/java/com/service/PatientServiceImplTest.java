@@ -111,22 +111,26 @@ class PatientServiceImplTest {
 	}
 
 	@Nested
-	@DisplayName("findPatientByPhoneNumber")
-	class FindPatientByPhoneNumber {
+	@DisplayName("findPatientsByPhoneNumber")
+	class FindPatientsByPhoneNumber {
 
 		@Test
-		void returnsPatient() {
-			when(patientRepository.findPatientByPhoneNumber(9876543210L))
-					.thenReturn(Optional.of(entity(1, "Asha Verma", 34, 9876543210L)));
+		void returnsEveryPatientWithNumber() {
+			when(patientRepository.findPatientsByPhoneNumber(9876543210L)).thenReturn(
+					List.of(entity(1, "Asha Verma", 34, 9876543210L), entity(2, "Ravi Verma", 8, 9876543210L)));
 
-			assertDto(patientService.findPatientByPhoneNumber(9876543210L), 1, "Asha Verma", 34, 9876543210L);
+			List<PatientDTO> patients = patientService.findPatientsByPhoneNumber(9876543210L);
+
+			assertEquals(2, patients.size());
+			assertDto(patients.get(0), 1, "Asha Verma", 34, 9876543210L);
+			assertDto(patients.get(1), 2, "Ravi Verma", 8, 9876543210L);
 		}
 
 		@Test
-		void throwsWhenNoPatientHasNumber() {
-			when(patientRepository.findPatientByPhoneNumber(1L)).thenReturn(Optional.empty());
+		void returnsEmptyListWhenNoPatientHasNumber() {
+			when(patientRepository.findPatientsByPhoneNumber(1L)).thenReturn(List.of());
 
-			assertThrows(NoSuchElementException.class, () -> patientService.findPatientByPhoneNumber(1L));
+			assertTrue(patientService.findPatientsByPhoneNumber(1L).isEmpty());
 		}
 	}
 

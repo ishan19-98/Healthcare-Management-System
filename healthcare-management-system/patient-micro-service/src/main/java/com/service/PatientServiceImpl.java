@@ -57,8 +57,8 @@ public class PatientServiceImpl implements PatientService {
 	}
 	
 	@Override
-	public PatientDTO findPatientByPhoneNumber(Long phoneno) {
-		return convertEntityToBean(patientRepository.findPatientByPhoneNumber(phoneno).get());
+	public List<PatientDTO> findPatientsByPhoneNumber(Long phoneno) {
+		return patientRepository.findPatientsByPhoneNumber(phoneno).stream().map(PatientServiceImpl::convertEntityToBean).collect(Collectors.toList());
 	}
 
 	/*

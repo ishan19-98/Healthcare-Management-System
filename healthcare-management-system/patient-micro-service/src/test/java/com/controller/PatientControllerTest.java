@@ -250,23 +250,27 @@ class PatientControllerTest {
 
 	@Nested
 	@DisplayName("GET /patients/phone/{phoneno}")
-	class FindPatientByPhoneNo {
+	class FindPatientsByPhoneNo {
 
 		@Test
-		void returnsPatient() throws Exception {
-			when(patientService.findPatientByPhoneNumber(9876543210L))
-					.thenReturn(patient(1, "Asha Verma", 34, 9876543210L));
+		void returnsEveryPatientWithNumber() throws Exception {
+			when(patientService.findPatientsByPhoneNumber(9876543210L)).thenReturn(List.of(
+					patient(1, "Asha Verma", 34, 9876543210L), patient(2, "Ravi Verma", 8, 9876543210L)));
 
 			mockMvc.perform(get("/patients/phone/9876543210"))
 					.andExpect(status().isOk())
-					.andExpect(content().json(VALID_PATIENT, true));
+					.andExpect(jsonPath("$.length()").value(2))
+					.andExpect(jsonPath("$[0].pname").value("Asha Verma"))
+					.andExpect(jsonPath("$[1].pname").value("Ravi Verma"));
 		}
 
 		@Test
-		void returnsBadRequestWhenNoPatientHasNumber() throws Exception {
-			when(patientService.findPatientByPhoneNumber(1L)).thenThrow(new NoSuchElementException("No value present"));
+		void returnsEmptyListWhenNoPatientHasNumber() throws Exception {
+			when(patientService.findPatientsByPhoneNumber(1L)).thenReturn(List.of());
 
-			mockMvc.perform(get("/patients/phone/1")).andExpect(status().isBadRequest());
+			mockMvc.perform(get("/patients/phone/1"))
+					.andExpect(status().isOk())
+					.andExpect(content().json("[]", true));
 		}
 	}
 

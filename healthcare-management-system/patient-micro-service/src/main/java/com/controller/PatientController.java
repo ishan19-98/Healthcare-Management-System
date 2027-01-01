@@ -76,9 +76,9 @@ public class PatientController {
 	}
 	
 	@GetMapping(value = "phone/{phoneno}",produces = MediaType.APPLICATION_JSON)
-	public PatientDTO findPatientByPhoneNo(@PathVariable("phoneno") Long phoneno)
+	public List<PatientDTO> findPatientsByPhoneNo(@PathVariable("phoneno") Long phoneno)
 	{
-		return patientService.findPatientByPhoneNumber(phoneno);		
+		return patientService.findPatientsByPhoneNumber(phoneno);
 	}
 	
 	@GetMapping(value="predict-attendance",produces = MediaType.APPLICATION_JSON)
