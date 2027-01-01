@@ -3,6 +3,7 @@ package com.controller;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,7 +53,7 @@ public class DoctorController {
 	}
 	
 	@PutMapping(value = "",consumes = MediaType.APPLICATION_JSON)
-	public String updatedoctorDetails(@RequestBody DoctorDTO doctor) throws ResourceNotFoundException
+	public String updatedoctorDetails(@Validated(DoctorDTO.OnUpdate.class) @RequestBody DoctorDTO doctor) throws ResourceNotFoundException
 	{
 		return doctorService.updateDoctorDetails(doctor);
 	}

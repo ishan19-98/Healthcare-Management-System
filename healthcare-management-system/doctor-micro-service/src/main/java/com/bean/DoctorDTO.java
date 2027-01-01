@@ -1,10 +1,17 @@
 package com.bean;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.groups.Default;
 
 public class DoctorDTO {
+
+	/** Rules for updates, where fields may be left out. */
+	public interface OnUpdate {
+	}
 
 	@NotNull
 	@Positive(message = "Id should be positive")	
@@ -15,6 +22,9 @@ public class DoctorDTO {
 	
 	@Positive(message = "Age should be greater than 0")
 	public Integer age;
+	
+	@Min(value = 1000000000L, message = "Phone number should have 10 digits", groups = { Default.class, OnUpdate.class })
+	@Max(value = 9999999999L, message = "Phone number should have 10 digits", groups = { Default.class, OnUpdate.class })
 	public Long phoneno;
 	public String[] slotAvailibility; 
 	
