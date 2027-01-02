@@ -4,6 +4,8 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Service;
 
 import com.entity.Appointment;
@@ -18,7 +20,9 @@ public class BillService {
 	
 	
     @KafkaListener(topics = "billing-topic",groupId = "billing-service")
-	public void generateBill(Appointment appointment) {
+	public void generateBill(Appointment appointment,
+			@Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
+			@Header(KafkaHeaders.OFFSET) long offset) {
 		
 		if(appointment !=null)
 		{
@@ -29,7 +33,7 @@ public class BillService {
 			bill.setBillamount(appointment.amount());
 			billRepository.save(bill);
 			System.out.println("Bill generated successfully for Appointment Id "+bill.getAid()+" with bill id "
-					+bill.getBillId());
+					+bill.getBillId()+" from partition "+partition+" offset "+offset);
 		}
 	}
 
