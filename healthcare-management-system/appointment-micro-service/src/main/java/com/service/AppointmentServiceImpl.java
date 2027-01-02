@@ -16,6 +16,7 @@ import org.springframework.web.client.RestTemplate;
 
 import com.bean.Doctor;
 import com.bean.Patient;
+import com.config.KafkaTopicConfig;
 import com.entity.Appointment;
 import com.entity.Slot;
 import com.exception.ResourceNotFoundException;
@@ -26,7 +27,7 @@ import com.repository.SlotRepository;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 
 @Service
-public class AppointmentServiceImpl implements AppointmentService {
+public class 	AppointmentServiceImpl implements AppointmentService {
 
 	private AppointmentRepository appointmentRepository;
 	
@@ -78,7 +79,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             		String docUpdated = remoteClient.updateDoctorSlots(doctor);
             		if(docUpdated.equalsIgnoreCase("Slot has been added successfully"))
             		{
-            			kafkaTemplate.send("billing-topic", appointment)
+            			kafkaTemplate.send(KafkaTopicConfig.BILLING_TOPIC, String.valueOf(appointment.getAid()), appointment)
             			.whenComplete((result,ex) -> {
             			if(ex!=null)
             				{
@@ -87,7 +88,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             			else
             				{
             				System.out.println("✅ Sent to partition " +
-            		                result.getRecordMetadata().partition());
+            		                result.getRecordMetadata().partition() + " with key " + result.getProducerRecord().key());
             				}});
             			return "Appointment Created Successfully";
             		}

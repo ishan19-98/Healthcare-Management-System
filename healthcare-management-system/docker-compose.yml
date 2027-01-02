@@ -1,8 +1,9 @@
 # Start everything:  docker compose up -d --build --wait
 # Stop everything:   docker compose down
 # Open the app:      http://localhost:3000
+# Kafka UI:          http://localhost:8090
 #
-# Memory limits below add up to about 3 GB (about 1.6 GB is used when idle). Nothing restarts automatically with
+# Memory limits below add up to about 3.5 GB (about 2 GB is used when idle). Nothing restarts automatically with
 # Docker Desktop, and ports are reachable only from this machine.
 name: healthcare-management-system
 
@@ -64,11 +65,31 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_NUM_PARTITIONS: 1
+      # Same as the declared billing-topic, in case billing starts first and auto-creates it.
+      KAFKA_NUM_PARTITIONS: 3
       KAFKA_LOG_RETENTION_HOURS: 24
     healthcheck:
       <<: *health
       test: ["CMD-SHELL", "nc -z 127.0.0.1 9092"]
+
+  # Browse topics, messages, partitions and consumer lag.
+  kafka-ui:
+    <<: *service
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    mem_limit: 512m
+    memswap_limit: 512m
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:+UseSerialGC
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080"]
 
   eureka-server:
     <<: *service
